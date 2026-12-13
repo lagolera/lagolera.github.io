@@ -11,6 +11,8 @@ SITE_NAME = "LaGolera"
 SITE_URL = "https://lagolera.github.io"      # cámbialo por tu dominio cuando lo compres
 CONTACT_EMAIL = "menu54186@gmail.com"
 TELEGRAM_URL = "https://t.me/lagolera_futbol"
+CARDS_PER_AD = 3                             # un banner después de cada N noticias
+MAX_INFEED_ADS = 4                           # máximo de banners entre noticias
 MAX_NEWS = 60                                # noticias en portada
 SUMMARY_CHARS = 220                          # extracto corto (no copiamos artículos)
 FEEDS = [  # (nombre de la fuente, URL del RSS). Si alguna falla, se ignora.
@@ -70,6 +72,15 @@ def ad(name):
     p = ROOT / "ads" / name
     return p.read_text(encoding="utf-8") if p.exists() else ""
 
+def has(name):
+    return bool(re.sub(r"<!--.*?-->", "", ad(name), flags=re.S).strip())
+
+def slot(name, order):
+    code = ad(name)
+    if not has(name):
+        return ""
+    return f'<div class="ad" style="order:{order}">{code}</div>'
+
 def ago(ts):
     s = datetime.now(timezone.utc).timestamp() - ts
     if s < 3600: return f"hace {max(1, int(s/60))} min"
@@ -100,6 +111,7 @@ nav a{margin-left:16px;font-size:15px;opacity:.9}
 @media(prefers-color-scheme:dark){.meta b{color:var(--card-y)}}
 .hero h2{font-size:30px}.hero img{aspect-ratio:16/8}
 .tg{display:block;margin:18px 0 0;padding:12px 16px;border-radius:6px;background:#229ed9;color:#fff;font-weight:600;text-align:center}.tg:hover{filter:brightness(1.1)}
+.flow{display:flex;flex-direction:column}.flow>.meta{margin:12px 0}
 .ad{margin:22px auto;text-align:center;min-height:20px;overflow:hidden}
 .side{display:flex;flex-direction:column;gap:14px}
 .page{max-width:720px;margin:32px auto;padding:0 18px}.page h1{font:800 34px Archivo,sans-serif}
@@ -149,21 +161,25 @@ def main():
         news = json.loads(CACHE.read_text(encoding="utf-8"))  # si todo falla, usa la última copia
 
     OUT.mkdir(exist_ok=True)
+    tg = f'<a class="tg" style="order:0" href="{TELEGRAM_URL}" target="_blank" rel="noopener">📣 Recibe las noticias en nuestro canal de Telegram</a>'
+    content, ads = "", ""
     if news:
         side = "".join(card(n) for n in news[1:3])
-        rest = news[3:]
-        grid = ""
-        for i in range(0, len(rest), 6):
-            grid += '<div class="grid">' + "".join(card(n) for n in rest[i:i+6]) + "</div>"
-            if i + 6 < len(rest): grid += f'<div class="ad">{ad("in-feed.html")}</div>'
-        main_html = (f'<div class="lead">{card(news[0], True)}<div class="side">{side}'
-                     f'<div class="ad">{ad("sidebar.html")}</div></div></div>{grid}')
+        content += f'<div class="lead" style="order:2">{card(news[0], True)}<div class="side">{side}</div></div>'
+        chunks = [news[3:][i:i+CARDS_PER_AD] for i in range(0, len(news[3:]), CARDS_PER_AD)]
+        feed_ad = "in-feed.html" if has("in-feed.html") else "sidebar.html"  # si no hay in-feed, reutiliza el 300x250
+        placed = 0
+        for k, ch in enumerate(chunks):
+            content += f'<div class="grid" style="order:{4+2*k}">' + "".join(card(n) for n in ch) + "</div>"
+            if k < len(chunks) - 1 and placed < MAX_INFEED_ADS:
+                ads += slot(feed_ad, 5 + 2*k); placed += 1
     else:
-        main_html = '<p>Aún no hay noticias. Vuelve en unos minutos.</p>'
+        content += '<p style="order:2">Aún no hay noticias. Vuelve en unos minutos.</p>'
     upd = datetime.now(timezone.utc).strftime("%d/%m/%Y %H:%M UTC")
-    body = (f'<main class="wrap"><a class="tg" href="{TELEGRAM_URL}" target="_blank" rel="noopener">📣 Recibe las noticias en nuestro canal de Telegram</a>'
-            f'<div class="ad">{ad("top-banner.html")}</div>{main_html}'
-            f'<p class="meta">Actualizado: {upd}</p><div class="ad">{ad("bottom-banner.html")}</div></main>')
+    content += f'<p class="meta" style="order:100">Actualizado: {upd}</p>'
+    # Los anuncios van al FINAL del código (para no bloquear las noticias) y se colocan visualmente con "order"
+    ads = slot("top-banner.html", 1) + slot("sidebar.html", 3) + ads + slot("bottom-banner.html", 101)
+    body = f'<main class="wrap flow">{tg}{content}{ads}</main>'
     (OUT / "index.html").write_text(shell(f"{SITE_NAME} – Noticias de fútbol", body), encoding="utf-8")
 
     pages = {
