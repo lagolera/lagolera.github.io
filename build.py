@@ -10,6 +10,7 @@ from pathlib import Path
 SITE_NAME = "LaGolera"
 SITE_URL = "https://lagolera.github.io"      # cámbialo por tu dominio cuando lo compres
 CONTACT_EMAIL = "menu54186@gmail.com"
+TELEGRAM_URL = "https://t.me/lagolera_futbol"
 MAX_NEWS = 60                                # noticias en portada
 SUMMARY_CHARS = 220                          # extracto corto (no copiamos artículos)
 FEEDS = [  # (nombre de la fuente, URL del RSS). Si alguna falla, se ignora.
@@ -83,7 +84,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Source Sans 
 a{color:inherit;text-decoration:none}a:focus-visible{outline:3px solid var(--card-y);outline-offset:2px}
 header{background:var(--turf);color:#fff;border-bottom:4px solid var(--card-y)}
 .wrap{max-width:1120px;margin:0 auto;padding:0 18px}
-.bar{display:flex;align-items:center;justify-content:space-between;padding:14px 0;gap:12px}
+.bar{flex-wrap:wrap;display:flex;align-items:center;justify-content:space-between;padding:14px 0;gap:12px}
 .logo{font:800 28px/1 Archivo,Impact,sans-serif;letter-spacing:-.5px}
 .logo i{display:inline-block;width:.7em;height:.7em;border-radius:50%;background:var(--card-y);margin-right:8px}
 nav a{margin-left:16px;font-size:15px;opacity:.9}
@@ -98,6 +99,7 @@ nav a{margin-left:16px;font-size:15px;opacity:.9}
 .meta{font-size:13px;color:var(--mute)}.meta b{color:var(--turf)}
 @media(prefers-color-scheme:dark){.meta b{color:var(--card-y)}}
 .hero h2{font-size:30px}.hero img{aspect-ratio:16/8}
+.tg{display:block;margin:18px 0 0;padding:12px 16px;border-radius:6px;background:#229ed9;color:#fff;font-weight:600;text-align:center}.tg:hover{filter:brightness(1.1)}
 .ad{margin:22px auto;text-align:center;min-height:20px;overflow:hidden}
 .side{display:flex;flex-direction:column;gap:14px}
 .page{max-width:720px;margin:32px auto;padding:0 18px}.page h1{font:800 34px Archivo,sans-serif}
@@ -116,10 +118,10 @@ def shell(title, body, desc="Noticias de fútbol al minuto: LaLiga, Champions y 
 {ad("head.html")}
 </head><body>
 <header><div class="wrap bar"><a class="logo" href="./"><i></i>{SITE_NAME}</a>
-<nav><a href="./">Portada</a><a href="sobre-nosotros.html">Sobre nosotros</a><a href="contacto.html">Contacto</a></nav></div></header>
+<nav><a href="./">Portada</a><a href="sobre-nosotros.html">Sobre nosotros</a><a href="contacto.html">Contacto</a><a href="{TELEGRAM_URL}" target="_blank" rel="noopener">Telegram</a></nav></div></header>
 {body}
 <footer><div class="wrap"><a href="sobre-nosotros.html">Sobre nosotros</a><a href="contacto.html">Contacto</a>
-<a href="privacidad.html">Privacidad</a><a href="cookies.html">Cookies</a>
+<a href="privacidad.html">Privacidad</a><a href="cookies.html">Cookies</a><a href="{TELEGRAM_URL}" target="_blank" rel="noopener">Telegram</a>
 <p>© {datetime.now().year} {SITE_NAME}. Agregamos titulares y extractos de medios deportivos con enlace a la fuente original; los derechos pertenecen a sus autores.</p></div></footer>
 {ad("body-end.html")}
 </body></html>"""
@@ -159,7 +161,8 @@ def main():
     else:
         main_html = '<p>Aún no hay noticias. Vuelve en unos minutos.</p>'
     upd = datetime.now(timezone.utc).strftime("%d/%m/%Y %H:%M UTC")
-    body = (f'<main class="wrap"><div class="ad">{ad("top-banner.html")}</div>{main_html}'
+    body = (f'<main class="wrap"><a class="tg" href="{TELEGRAM_URL}" target="_blank" rel="noopener">📣 Recibe las noticias en nuestro canal de Telegram</a>'
+            f'<div class="ad">{ad("top-banner.html")}</div>{main_html}'
             f'<p class="meta">Actualizado: {upd}</p><div class="ad">{ad("bottom-banner.html")}</div></main>')
     (OUT / "index.html").write_text(shell(f"{SITE_NAME} – Noticias de fútbol", body), encoding="utf-8")
 
